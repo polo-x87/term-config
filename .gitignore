@@ -1,0 +1,13 @@
+# sandbox runtime files
+lessons/*/practice.*
+lessons/**/*.bak
+lessons/iterm2/DynamicProfiles/*.json
+!lessons/iterm2/DynamicProfiles/.gitkeep
+lessons/stow/target/
+lessons/stow/dotfiles/
+
+# recorded casts (generate locally with scripts/record-casts.sh)
+casts/*.cast
+
+# macOS
+.DS_Store

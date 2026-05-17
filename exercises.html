@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terminal Exercises</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="vendor/highlight-github-dark.min.css">
+<link rel="stylesheet" href="vendor/asciinema-player.css">
+</head>
+<body>
+
+<nav class="top">
+  <a class="brand" href="guide.html">← Guide</a>
+  <a href="#sec-tmux">tmux</a>
+  <a href="#sec-zsh">zsh</a>
+  <a href="#sec-iterm2">iTerm2</a>
+  <a href="#sec-nvim">nvim</a>
+  <a href="#sec-fzf">fzf</a>
+  <a href="#sec-modern">modern</a>
+  <a href="#sec-git">git</a>
+  <a href="#sec-stow">stow</a>
+  <a href="#sec-ghostty">ghostty</a>
+  <a href="#sec-toolkit">Toolkit</a>
+  <input id="filter" class="filter" type="search" placeholder='Filter… ("/")' aria-label="Filter">
+  <div class="controls">
+    <button id="expand-all" type="button">Expand all</button>
+    <button id="collapse-all" type="button">Collapse all</button>
+  </div>
+</nav>
+
+<main>
+
+<h1>Exercises <span class="sub">echo · cat · tee · ls · lsof · tail · curl · grep · jq · find · ssh · nvim · fzf · git · stow · ghostty</span></h1>
+<p class="lead">
+  Every drill writes into <b>sandboxed files under <code>lessons/</code></b>. Your real dotfiles are <b>never</b> touched.
+  Each lesson is cached as a <code>.sh</code> file; check the box on a card to mark it done (saved locally).
+  Press <kbd class="kbd">/</kbd> to filter, or use the buttons in the nav.
+</p>
+
+<div class="callout info">
+  <span class="label">Workflow scripts</span>
+  <ul style="margin:6px 0 0 18px;">
+    <li><code>scripts/preflight.sh</code> — read-only status check for every tool.</li>
+    <li><code>scripts/reset-sandbox.sh</code> — wipe practice files; start over.</li>
+    <li><code>scripts/install-for-real.sh</code> — copy sandbox configs into your real <code>~/</code> (with backups, prompts y/N per tool).</li>
+    <li><code>scripts/record-casts.sh</code> — generate asciinema <code>.cast</code> files for each lesson (requires <code>brew install asciinema</code>).</li>
+  </ul>
+</div>
+
+
+<!-- =============== TMUX =============== -->
+<details class="section" open id="sec-tmux">
+<summary>tmux drills</summary>
+<div class="body">
+
+  <p>Target file: <code>lessons/tmux/practice.tmux.conf</code>.</p>
+
+  <details class="sub" open><summary>Basics — echo & redirection</summary><div class="body">
+
+    <details class="lesson" open id="tmux-01"><summary><span class="lesson-id">01</span> echo &gt; truncate vs &gt;&gt; append <span class="lesson-goal">overwrite vs append</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/tmux/01-echo-basics.sh"><code>lessons/tmux/01-echo-basics.sh</code></a></span><span><b>Writes:</b> <code>practice.tmux.conf</code></span></div>
+<pre class="code">
+cd /Users/user/vault/_term-config/lessons/tmux
+
+echo "# practice.tmux.conf — built from lessons" &gt; practice.tmux.conf
+echo "set -g mouse on"            &gt;&gt; practice.tmux.conf
+echo "set -g history-limit 10000" &gt;&gt; practice.tmux.conf
+echo 'set -g status-left " #S "'  &gt;&gt; practice.tmux.conf
+cat practice.tmux.conf
+</pre>
+      <div class="cast" data-cast="casts/tmux-01-echo-basics.cast"></div>
+    </div></details>
+
+  </div></details>
+
+  <details class="sub"><summary>Heredocs</summary><div class="body">
+
+    <details class="lesson" id="tmux-02"><summary><span class="lesson-id">02</span> cat &lt;&lt;'EOF' heredoc <span class="lesson-goal">multi-line; literal vs expanding</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/tmux/02-heredoc-block.sh"><code>02-heredoc-block.sh</code></a></span><span><b>Writes:</b> <code>practice.tmux.conf</code></span></div>
+<pre class="code">
+cd /Users/user/vault/_term-config/lessons/tmux
+
+cat &lt;&lt;'EOF' &gt;&gt; practice.tmux.conf
+
+# --- prefix + reload ---
+unbind C-b
+set-option -g prefix C-a
+bind-key C-a send-prefix
+bind r source-file ~/.tmux.conf \; display "Config reloaded!"
+EOF
+
+tail -n 10 practice.tmux.conf
+</pre>
+      <div class="callout"><span class="label">Gotcha</span> <code>cat &lt;&lt;EOF</code> (unquoted) expands <code>$prefix</code> before writing. Use the quoted form for config files.</div>
+      <div class="cast" data-cast="casts/tmux-02-heredoc-block.cast"></div>
+    </div></details>
+
+  </div></details>
+
+  <details class="sub"><summary>Incremental</summary><div class="body">
+
+    <details class="lesson" id="tmux-03"><summary><span class="lesson-id">03</span> Build a section line by line <span class="lesson-goal">watch with tail -f</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/tmux/03-incremental-binding.sh"><code>03-incremental-binding.sh</code></a></span></div>
+<pre class="code">
+cd /Users/user/vault/_term-config/lessons/tmux
+echo ""                                                  &gt;&gt; practice.tmux.conf
+echo "# --- split panes ---"                             &gt;&gt; practice.tmux.conf
+echo 'bind | split-window -h -c "#{pane_current_path}"'  &gt;&gt; practice.tmux.conf
+echo 'bind - split-window -v -c "#{pane_current_path}"'  &gt;&gt; practice.tmux.conf
+wc -l practice.tmux.conf
+</pre>
+      <div class="cast" data-cast="casts/tmux-03-incremental-binding.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="tmux-05"><summary><span class="lesson-id">05</span> Heredoc a tmuxinator-style session script <span class="lesson-goal">codify a layout as bash</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/tmux/05-tmuxinator-style.sh"><code>05-tmuxinator-style.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt; practice-session.sh
+#!/usr/bin/env bash
+SESSION=dev
+tmux new-session  -d -s "$SESSION" -n editor -c "$HOME"
+tmux send-keys    -t "$SESSION:editor" 'vim .' C-m
+tmux new-window   -t "$SESSION" -n server
+tmux split-window -t "$SESSION:server" -h
+tmux attach -t "$SESSION"
+EOF
+chmod +x practice-session.sh
+</pre>
+      <div class="cast" data-cast="casts/tmux-05-tmuxinator-style.cast"></div>
+    </div></details>
+
+  </div></details>
+
+  <details class="sub"><summary>Safety — tee, backups</summary><div class="body">
+
+    <details class="lesson" id="tmux-04"><summary><span class="lesson-id">04</span> tee -a + backup pattern <span class="lesson-goal">always back up before mutating</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/tmux/04-tee-safety.sh"><code>04-tee-safety.sh</code></a></span></div>
+<pre class="code">
+cp practice.tmux.conf "practice.tmux.conf.$(date +%Y%m%d-%H%M%S).bak"
+echo "set -g base-index 1" | tee -a practice.tmux.conf
+cat &lt;&lt;'EOF' | tee -a practice.tmux.conf &gt;/dev/null
+set -g renumber-windows on
+EOF
+</pre>
+      <div class="callout danger"><span class="label">Real-world</span> For root-owned files: <code>echo "x" | sudo tee -a /etc/foo</code> — <i>not</i> <code>sudo echo "x" &gt;&gt; /etc/foo</code> (redirect runs as you, not root).</div>
+      <div class="cast" data-cast="casts/tmux-04-tee-safety.cast"></div>
+    </div></details>
+
+  </div></details>
+
+</div></details>
+
+
+<!-- =============== ZSH =============== -->
+<details class="section" open id="sec-zsh">
+<summary>zsh / oh-my-zsh drills</summary>
+<div class="body">
+
+  <p>Target: <code>lessons/zsh/practice.zshrc</code>.</p>
+
+  <details class="sub" open><summary>Basics</summary><div class="body">
+    <details class="lesson" open id="zsh-01"><summary><span class="lesson-id">01</span> Aliases + exports with right quoting <span class="lesson-goal">single vs double quotes</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/zsh/01-echo-alias.sh"><code>01-echo-alias.sh</code></a></span></div>
+<pre class="code">
+echo "# practice.zshrc" &gt; practice.zshrc
+echo 'alias ll="ls -lah"'    &gt;&gt; practice.zshrc
+echo 'alias gs="git status"' &gt;&gt; practice.zshrc
+echo 'export EDITOR=vim'     &gt;&gt; practice.zshrc
+cat practice.zshrc
+</pre>
+      <div class="cast" data-cast="casts/zsh-01-echo-alias.cast"></div>
+    </div></details>
+  </div></details>
+
+  <details class="sub"><summary>Heredocs — functions</summary><div class="body">
+    <details class="lesson" id="zsh-02"><summary><span class="lesson-id">02</span> Heredoc a shell function <span class="lesson-goal">quoted EOF keeps $1 literal</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/zsh/02-heredoc-function.sh"><code>02-heredoc-function.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt;&gt; practice.zshrc
+
+mkcd() { mkdir -p "$1" && cd "$1"; }
+
+extract() {
+  case "$1" in
+    *.tar.gz|*.tgz) tar -xzf "$1" ;;
+    *.zip)          unzip "$1"   ;;
+    *.tar)          tar -xf  "$1" ;;
+  esac
+}
+EOF
+</pre>
+      <div class="cast" data-cast="casts/zsh-02-heredoc-function.cast"></div>
+    </div></details>
+  </div></details>
+
+  <details class="sub"><summary>Plugins & prompt</summary><div class="body">
+    <details class="lesson" id="zsh-03"><summary><span class="lesson-id">03</span> Plugin block incrementally <span class="lesson-goal">OMZ activation</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/zsh/03-incremental-plugins.sh"><code>03-incremental-plugins.sh</code></a></span></div>
+<pre class="code">
+echo 'export ZSH="$HOME/.oh-my-zsh"' &gt;&gt; practice.zshrc
+echo 'ZSH_THEME="robbyrussell"'      &gt;&gt; practice.zshrc
+cat &lt;&lt;'EOF' &gt;&gt; practice.zshrc
+plugins=(git z docker macos)
+source "$ZSH/oh-my-zsh.sh"
+EOF
+</pre>
+      <div class="cast" data-cast="casts/zsh-03-incremental-plugins.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="zsh-04"><summary><span class="lesson-id">04</span> Custom PROMPT without OMZ <span class="lesson-goal">PROMPT_SUBST + git branch</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/zsh/04-prompt.sh"><code>04-prompt.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt;&gt; practice.zshrc
+autoload -U colors && colors
+setopt PROMPT_SUBST
+git_prompt() {
+  local b
+  b=$(git symbolic-ref --short HEAD 2>/dev/null) || return
+  echo "%F{yellow}[$b]%f"
+}
+PROMPT='%F{green}%n@%m%f %F{cyan}%~%f $(git_prompt) %# '
+EOF
+</pre>
+      <div class="cast" data-cast="casts/zsh-04-prompt.cast"></div>
+    </div></details>
+  </div></details>
+
+  <details class="sub"><summary>History tuning</summary><div class="body">
+    <details class="lesson" id="zsh-05"><summary><span class="lesson-id">05</span> History config block <span class="lesson-goal">shared, dedup, prefix-search</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/zsh/05-history.sh"><code>05-history.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt;&gt; practice.zshrc
+HISTFILE=~/.zsh_history
+HISTSIZE=200000
+SAVEHIST=200000
+setopt SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE
+setopt INC_APPEND_HISTORY HIST_REDUCE_BLANKS
+bindkey '^[[A' history-beginning-search-backward
+bindkey '^[[B' history-beginning-search-forward
+EOF
+</pre>
+      <div class="cast" data-cast="casts/zsh-05-history.cast"></div>
+    </div></details>
+  </div></details>
+
+</div></details>
+
+
+<!-- =============== ITERM2 =============== -->
+<details class="section" open id="sec-iterm2">
+<summary>iTerm2 drills</summary>
+<div class="body">
+
+  <details class="sub" open><summary>Dynamic Profiles</summary><div class="body">
+
+    <details class="lesson" open id="iterm-01"><summary><span class="lesson-id">01</span> Dynamic Profile via heredoc <span class="lesson-goal">valid JSON without shell mangling</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/iterm2/01-dynamic-profile.sh"><code>01-dynamic-profile.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt; DynamicProfiles/Sandbox-Profile.json
+{
+  "Profiles": [{
+    "Name": "Sandbox",
+    "Guid": "sandbox-profile-0001",
+    "Background Color": { "Red Component": 0.05, "Green Component": 0.07, "Blue Component": 0.09 },
+    "Working Directory": "/Users/user/vault/_term-config",
+    "Custom Directory": "Yes"
+  }]
+}
+EOF
+</pre>
+      <div class="cast" data-cast="casts/iterm2-01-dynamic-profile.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="iterm-03"><summary><span class="lesson-id">03</span> Profile with Triggers <span class="lesson-goal">highlight, bounce, alert on regex</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/iterm2/03-triggers.sh"><code>03-triggers.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt; DynamicProfiles/Triggers-Profile.json
+{
+  "Profiles": [{
+    "Name": "With Triggers",
+    "Guid": "triggers-profile-0001",
+    "Triggers": [
+      { "regex": "(?i)error|fail|fatal", "action": "HighlightTrigger", "partial": true },
+      { "regex": "Build succeeded",      "action": "BounceTrigger",    "partial": true },
+      { "regex": "Password:",            "action": "AlertTrigger",     "partial": true }
+    ]
+  }]
+}
+EOF
+</pre>
+      <div class="cast" data-cast="casts/iterm2-03-triggers.cast"></div>
+    </div></details>
+
+  </div></details>
+
+  <details class="sub"><summary>Shell integration</summary><div class="body">
+    <details class="lesson" id="iterm-02"><summary><span class="lesson-id">02</span> Append integration loader <span class="lesson-goal">test -e guard for missing file</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/iterm2/02-shell-integration.sh"><code>02-shell-integration.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt;&gt; ../zsh/practice.zshrc
+
+# iTerm2 shell integration
+test -e "${HOME}/.iterm2_shell_integration.zsh" && \
+  source "${HOME}/.iterm2_shell_integration.zsh"
+EOF
+</pre>
+      <div class="cast" data-cast="casts/iterm2-02-shell-integration.cast"></div>
+    </div></details>
+  </div></details>
+
+</div></details>
+
+
+<!-- =============== NVIM =============== -->
+<details class="section" open id="sec-nvim">
+<summary>nvim drills</summary>
+<div class="body">
+
+  <p>Target: <code>lessons/nvim/init.lua</code>.</p>
+
+  <details class="sub" open><summary>Build init.lua incrementally</summary><div class="body">
+
+    <details class="lesson" open id="nvim-01"><summary><span class="lesson-id">01</span> Minimal init.lua <span class="lesson-goal">core vim.opt + leader</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/nvim/01-init-lua.sh"><code>01-init-lua.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt; init.lua
+vim.opt.number         = true
+vim.opt.relativenumber = true
+vim.opt.expandtab      = true
+vim.opt.shiftwidth     = 2
+vim.opt.tabstop        = 2
+vim.opt.smartcase      = true
+vim.opt.termguicolors  = true
+vim.opt.clipboard      = "unnamedplus"
+
+vim.g.mapleader = " "
+EOF
+</pre>
+      <div class="cast" data-cast="casts/nvim-01-init-lua.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="nvim-02"><summary><span class="lesson-id">02</span> lazy.nvim bootstrap + 3 plugins <span class="lesson-goal">tokyonight, telescope, treesitter</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/nvim/02-lazy-bootstrap.sh"><code>02-lazy-bootstrap.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt;&gt; init.lua
+
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not vim.loop.fs_stat(lazypath) then
+  vim.fn.system({ "git", "clone", "--filter=blob:none",
+    "https://github.com/folke/lazy.nvim.git", "--branch=stable", lazypath })
+end
+vim.opt.rtp:prepend(lazypath)
+
+require("lazy").setup({
+  { "folke/tokyonight.nvim", priority = 1000,
+    config = function() vim.cmd("colorscheme tokyonight-night") end },
+  { "nvim-telescope/telescope.nvim", dependencies = { "nvim-lua/plenary.nvim" } },
+  { "nvim-treesitter/nvim-treesitter", build = ":TSUpdate" },
+})
+EOF
+</pre>
+      <div class="cast" data-cast="casts/nvim-02-lazy-bootstrap.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="nvim-03"><summary><span class="lesson-id">03</span> Keymaps block <span class="lesson-goal">save/quit/move-lines/center-jumps</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/nvim/03-keymaps.sh"><code>03-keymaps.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt;&gt; init.lua
+
+local map = vim.keymap.set
+map("n", "&lt;leader&gt;w", "&lt;cmd&gt;w&lt;cr&gt;")
+map("n", "&lt;leader&gt;q", "&lt;cmd&gt;q&lt;cr&gt;")
+map("n", "&lt;leader&gt;h", "&lt;cmd&gt;nohlsearch&lt;cr&gt;")
+
+map("v", "J", ":m '&gt;+1&lt;CR&gt;gv=gv")
+map("v", "K", ":m '&lt;-2&lt;CR&gt;gv=gv")
+
+map("n", "&lt;C-d&gt;", "&lt;C-d&gt;zz")
+map("n", "&lt;C-u&gt;", "&lt;C-u&gt;zz")
+EOF
+</pre>
+      <div class="cast" data-cast="casts/nvim-03-keymaps.cast"></div>
+    </div></details>
+
+  </div></details>
+
+</div></details>
+
+
+<!-- =============== FZF =============== -->
+<details class="section" open id="sec-fzf">
+<summary>fzf drills</summary>
+<div class="body">
+
+  <details class="sub" open><summary>Integration & customization</summary><div class="body">
+
+    <details class="lesson" open id="fzf-01"><summary><span class="lesson-id">01</span> Append fzf shell integration <span class="lesson-goal">source + FZF_DEFAULT_OPTS</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/fzf/01-shell-integration.sh"><code>01-shell-integration.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt;&gt; ../zsh/practice.zshrc
+
+[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+export FZF_DEFAULT_OPTS='--height 60% --reverse --border --preview-window=right:50%:wrap'
+EOF
+</pre>
+      <div class="cast" data-cast="casts/fzf-01-shell-integration.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="fzf-02"><summary><span class="lesson-id">02</span> fzf widgets + combos <span class="lesson-goal">syntax-only cheatsheet of Ctrl-R/T, Alt-C, pipes</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/fzf/02-fzf-keys.sh"><code>02-fzf-keys.sh</code></a></span></div>
+<pre class="code">
+ps -ef | fzf | awk '{print $2}' | xargs kill        # kill picked process
+git branch | fzf | xargs git checkout                # switch branch fuzzily
+git branch | fzf --preview 'git log --color=always {}' | xargs git checkout
+find . -type f | fzf -m                              # multi-select with Tab
+fzf --preview 'bat {}'                               # preview pane
+</pre>
+      <div class="cast" data-cast="casts/fzf-02-fzf-keys.cast"></div>
+    </div></details>
+
+  </div></details>
+
+</div></details>
+
+
+<!-- =============== MODERN =============== -->
+<details class="section" open id="sec-modern">
+<summary>modern coreutils drills</summary>
+<div class="body">
+
+  <details class="sub" open><summary>Drop-in aliases</summary><div class="body">
+    <details class="lesson" open id="modern-01"><summary><span class="lesson-id">01</span> Alias bat / eza / zoxide <span class="lesson-goal">conditional aliases that no-op if not installed</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/modern/01-bat-eza-zoxide.sh"><code>01-bat-eza-zoxide.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt;&gt; ../zsh/practice.zshrc
+
+if command -v bat &gt;/dev/null; then
+  alias cat='bat --paging=never'
+fi
+
+if command -v eza &gt;/dev/null; then
+  alias ls='eza'
+  alias ll='eza -lah --git --icons'
+  alias lt='eza -lT --git-ignore'
+fi
+
+if command -v zoxide &gt;/dev/null; then
+  eval "$(zoxide init zsh)"
+fi
+EOF
+</pre>
+      <div class="cast" data-cast="casts/modern-01-bat-eza-zoxide.cast"></div>
+    </div></details>
+  </div></details>
+
+</div></details>
+
+
+<!-- =============== GIT =============== -->
+<details class="section" open id="sec-git">
+<summary>git config drills</summary>
+<div class="body">
+
+  <p>Target: <code>lessons/git/practice.gitconfig</code>.</p>
+
+  <details class="sub" open><summary>Identity & defaults</summary><div class="body">
+    <details class="lesson" open id="git-01"><summary><span class="lesson-id">01</span> Write a sane practice.gitconfig <span class="lesson-goal">user, pull.rebase, push.autoSetupRemote, diff.algorithm</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/git/01-identity-and-defaults.sh"><code>01-identity-and-defaults.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt; practice.gitconfig
+[user]
+    name  = Your Name
+    email = you@example.com
+[init]
+    defaultBranch = main
+[pull]
+    rebase = true
+[push]
+    default = simple
+    autoSetupRemote = true
+[fetch]
+    prune = true
+[diff]
+    algorithm = histogram
+    colorMoved = default
+EOF
+</pre>
+      <div class="cast" data-cast="casts/git-01-identity-and-defaults.cast"></div>
+    </div></details>
+  </div></details>
+
+  <details class="sub"><summary>Aliases</summary><div class="body">
+    <details class="lesson" id="git-02"><summary><span class="lesson-id">02</span> Append [alias] block <span class="lesson-goal">s, cb, cm, amend, lg, undo, wip</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/git/02-aliases.sh"><code>02-aliases.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt;&gt; practice.gitconfig
+
+[alias]
+    s     = status -sb
+    cb    = checkout -b
+    cm    = commit -m
+    amend = commit --amend --no-edit
+    lg    = log --graph --pretty=format:'%C(auto)%h%d %s %C(blue)<%an>%Creset %C(green)%cr%Creset'
+    undo  = reset --soft HEAD~1
+    wip   = !git add -A && git commit -m 'wip'
+EOF
+</pre>
+      <div class="cast" data-cast="casts/git-02-aliases.cast"></div>
+    </div></details>
+  </div></details>
+
+</div></details>
+
+
+<!-- =============== STOW =============== -->
+<details class="section" open id="sec-stow">
+<summary>GNU stow drills</summary>
+<div class="body">
+
+  <details class="sub" open><summary>Organize & link</summary><div class="body">
+    <details class="lesson" open id="stow-01"><summary><span class="lesson-id">01</span> Build a dotfiles tree and stow it <span class="lesson-goal">package layout + symlink into a sandbox "$HOME"</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/stow/01-organize-and-stow.sh"><code>01-organize-and-stow.sh</code></a></span><span><b>Writes:</b> <code>lessons/stow/dotfiles/</code>, <code>target/</code></span></div>
+<pre class="code">
+cd /Users/user/vault/_term-config/lessons/stow
+
+mkdir -p dotfiles/tmux dotfiles/zsh dotfiles/nvim/.config/nvim target
+
+cp ../tmux/practice.tmux.conf dotfiles/tmux/.tmux.conf
+cp ../zsh/practice.zshrc      dotfiles/zsh/.zshrc
+cp ../nvim/init.lua dotfiles/nvim/.config/nvim/init.lua
+
+# stow them into the sandbox target
+( cd dotfiles && stow -v -t ../target tmux zsh nvim )
+
+# inspect
+ls -la target target/.config
+</pre>
+      <div class="cast" data-cast="casts/stow-01-organize-and-stow.cast"></div>
+    </div></details>
+  </div></details>
+
+</div></details>
+
+
+<!-- =============== GHOSTTY =============== -->
+<details class="section" open id="sec-ghostty">
+<summary>ghostty drills</summary>
+<div class="body">
+
+  <details class="sub" open><summary>Config</summary><div class="body">
+    <details class="lesson" open id="ghostty-01"><summary><span class="lesson-id">01</span> Write a practice ghostty config <span class="lesson-goal">key=value syntax; theme, font, keybinds</span></summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/ghostty/01-config.sh"><code>01-config.sh</code></a></span></div>
+<pre class="code">
+cat &lt;&lt;'EOF' &gt; practice-config
+font-family       = MesloLGS Nerd Font Mono
+font-size         = 13
+theme             = tokyonight
+
+background        = 0d1117
+foreground        = e6edf3
+cursor-color      = 00d4aa
+
+window-padding-x  = 12
+window-padding-y  = 12
+shell-integration = zsh
+
+keybind = cmd+t=new_tab
+keybind = cmd+d=new_split:right
+EOF
+</pre>
+      <div class="cast" data-cast="casts/ghostty-01-config.cast"></div>
+    </div></details>
+  </div></details>
+
+</div></details>
+
+
+<!-- =============== TOOLKIT =============== -->
+<details class="section" open id="sec-toolkit">
+<summary>Terminal Toolkit (read-only)</summary>
+<div class="body">
+
+  <details class="sub" open><summary>Files & processes</summary><div class="body">
+
+    <details class="lesson" open id="tk-01"><summary><span class="lesson-id">01</span> ls beyond basics</summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/toolkit/01-ls-tricks.sh"><code>01-ls-tricks.sh</code></a></span></div>
+<pre class="code">
+ls -lhAt        # long, human, all, by mtime
+ls -d */        # dirs only
+ls -A | grep '^\.'   # dotfiles only
+ls -R tmux      # recurse
+ls -1 tmux      # one per line — pipe-friendly
+</pre>
+      <div class="cast" data-cast="casts/toolkit-01-ls-tricks.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="tk-02"><summary><span class="lesson-id">02</span> lsof — open files / sockets / ports</summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/toolkit/02-lsof.sh"><code>02-lsof.sh</code></a></span></div>
+<pre class="code">
+lsof -c tmux
+lsof -nP -iTCP -sTCP:LISTEN
+lsof -nP -iTCP:8080
+lsof -p $$
+</pre>
+      <div class="cast" data-cast="casts/toolkit-02-lsof.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="tk-08"><summary><span class="lesson-id">08</span> find + fd</summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/toolkit/08-find.sh"><code>08-find.sh</code></a></span></div>
+<pre class="code">
+find . -type f -name '*.sh'
+find . -type f -mmin -60
+find . -type d -name DynamicProfiles -prune -o -type f -name '*.json' -print
+find . -type f -name '*.sh' -print0 | xargs -0 wc -l
+
+fd -e sh
+fd --changed-within 1h
+</pre>
+      <div class="cast" data-cast="casts/toolkit-08-find.cast"></div>
+    </div></details>
+
+  </div></details>
+
+  <details class="sub"><summary>Watching output</summary><div class="body">
+
+    <details class="lesson" id="tk-03"><summary><span class="lesson-id">03</span> tail — read end / follow live</summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/toolkit/03-tail-follow.sh"><code>03-tail-follow.sh</code></a></span></div>
+<pre class="code">
+tail -n 20 lessons/tmux/practice.tmux.conf
+tail -f lessons/tmux/practice.tmux.conf
+tail -F /var/log/system.log
+</pre>
+      <div class="cast" data-cast="casts/toolkit-03-tail-follow.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="tk-04"><summary><span class="lesson-id">04</span> adb logcat — Android logs</summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/toolkit/04-logcat.sh"><code>04-logcat.sh</code></a></span></div>
+<pre class="code">
+adb devices
+adb logcat
+adb logcat -d
+adb logcat *:E
+adb logcat ReactNativeJS:V *:S
+adb logcat | grep -i 'crash\|fatal'
+</pre>
+      <div class="cast" data-cast="casts/toolkit-04-logcat.cast"></div>
+    </div></details>
+
+  </div></details>
+
+  <details class="sub"><summary>Search & transform</summary><div class="body">
+
+    <details class="lesson" id="tk-06"><summary><span class="lesson-id">06</span> grep + ripgrep</summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/toolkit/06-grep.sh"><code>06-grep.sh</code></a></span></div>
+<pre class="code">
+grep -rni 'set -g' tmux
+grep -rl 'EOF' .
+grep -rn --include='*.sh' --exclude-dir=DynamicProfiles 'cat &lt;&lt;' .
+rg 'set -g' tmux
+rg -t sh 'EOF'
+</pre>
+      <div class="cast" data-cast="casts/toolkit-06-grep.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="tk-07"><summary><span class="lesson-id">07</span> jq — query / transform JSON</summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/toolkit/07-jq.sh"><code>07-jq.sh</code></a></span></div>
+<pre class="code">
+jq . file.json
+jq -r '.Profiles[0].Name' file.json
+jq -r '.Profiles[0] | keys[]' file.json
+jq '{name: .Profiles[0].Name, guid: .Profiles[0].Guid}' file.json
+jq -n --arg name "Generated" '{Profiles:[{Name:$name,Guid:"gen"}]}'
+</pre>
+      <div class="cast" data-cast="casts/toolkit-07-jq.cast"></div>
+    </div></details>
+
+  </div></details>
+
+  <details class="sub"><summary>Network</summary><div class="body">
+
+    <details class="lesson" id="tk-05"><summary><span class="lesson-id">05</span> curl essentials</summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/toolkit/05-curl.sh"><code>05-curl.sh</code></a></span></div>
+<pre class="code">
+curl -sI https://example.com
+curl -sIL -o /dev/null -w '%{http_code}  %{url_effective}\n' https://example.com
+curl --fail -sSL https://example.com -o /tmp/example.html
+curl -sS -X POST https://httpbin.org/post -H "Content-Type: application/json" -d '{"hello":"world"}'
+</pre>
+      <div class="cast" data-cast="casts/toolkit-05-curl.cast"></div>
+    </div></details>
+
+    <details class="lesson" id="tk-09"><summary><span class="lesson-id">09</span> ssh, scp, port forwarding</summary><div class="body">
+      <div class="meta"><span><b>Cached:</b> <a href="lessons/toolkit/09-ssh-tunnels.sh"><code>09-ssh-tunnels.sh</code></a></span></div>
+<pre class="code">
+ssh user@host                              # interactive
+scp file.txt user@host:/path/              # copy
+rsync -avz --progress dir/ user@host:/path/
+
+ssh -L 8080:localhost:3000 user@host       # local forward
+ssh -R 9090:localhost:3000 user@host       # remote forward
+ssh -D 1080 user@host                      # SOCKS proxy
+
+# ~/.ssh/config
+Host work
+  HostName work.example.com
+  User you
+  ServerAliveInterval 60
+  ControlMaster auto
+  ControlPath ~/.ssh/cm-%r@%h:%p
+  ControlPersist 10m
+</pre>
+      <div class="cast" data-cast="casts/toolkit-09-ssh-tunnels.cast"></div>
+    </div></details>
+
+  </div></details>
+
+</div></details>
+
+
+<footer>
+  <a href="guide.html">← Back to Guide</a> · everything stays under <code>lessons/</code> · real configs untouched · progress saved locally
+</footer>
+
+</main>
+
+<script src="vendor/highlight.min.js"></script>
+<script src="vendor/asciinema-player.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

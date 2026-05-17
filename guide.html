@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terminal Config Guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="vendor/highlight-github-dark.min.css">
+<link rel="stylesheet" href="vendor/asciinema-player.css">
+</head>
+<body>
+
+<nav class="top">
+  <span class="brand">term-config</span>
+  <a href="#sec-tmux">tmux</a>
+  <a href="#sec-zsh">zsh</a>
+  <a href="#sec-iterm2">iTerm2</a>
+  <a href="#sec-nvim">nvim</a>
+  <a href="#sec-fzf">fzf</a>
+  <a href="#sec-modern">modern</a>
+  <a href="#sec-git">git</a>
+  <a href="#sec-stow">stow</a>
+  <a href="#sec-ghostty">ghostty</a>
+  <a href="exercises.html">Exercises →</a>
+  <input id="filter" class="filter" type="search" placeholder='Filter… (press "/")' aria-label="Filter">
+  <div class="controls">
+    <button id="expand-all" type="button">Expand all</button>
+    <button id="collapse-all" type="button">Collapse all</button>
+  </div>
+</nav>
+
+<main>
+
+<h1>Terminal Config Guide <span class="sub">tmux · zsh · iTerm2 · nvim · fzf · modern · git · stow · ghostty</span></h1>
+<p class="lead">
+  Reference for the terminal tools on this machine. Every section is collapsible — press <kbd class="kbd">/</kbd> to filter,
+  use <b>Expand all</b> / <b>Collapse all</b>, or jump to the
+  <a href="exercises.html">Exercises page →</a>.
+</p>
+
+<div class="callout info">
+  <span class="label">Detected on this machine</span>
+  <ul style="margin:6px 0 0 18px;">
+    <li><span class="status-dot ok"></span><b>tmux 3.6a</b> at <code>/opt/homebrew/bin/tmux</code> — <code>~/.tmux.conf</code> exists (36 lines, no plugins).</li>
+    <li><span class="status-dot miss"></span><b>oh-my-zsh</b> is <b>not</b> installed (no <code>~/.oh-my-zsh/</code>). Install with the one-liner under <i>zsh → Snippets</i>, or skip it entirely and use the prompt / history / completion snippets directly.</li>
+    <li><span class="status-dot ok"></span><b>iTerm2</b> installed. Prefs in <code>~/Library/Preferences/com.googlecode.iterm2.plist</code>.</li>
+    <li>Run <code>bash scripts/preflight.sh</code> for a live check of every tool below.</li>
+  </ul>
+</div>
+
+
+<!-- =============== TMUX =============== -->
+<details class="section" open id="sec-tmux">
+<summary>tmux — terminal multiplexer</summary>
+<div class="body">
+
+  <details class="sub" open id="tmux-about"><summary>About</summary><div class="body">
+    <p>Split one terminal window into many panes, detach a session and re-attach later (survives SSH disconnects), and script complex layouts. Configured via plain text at <code>~/.tmux.conf</code>.</p>
+  </div></details>
+
+  <details class="sub" id="tmux-paths"><summary>Config locations</summary><div class="body">
+    <table>
+      <tr><th>Path</th><th>Purpose</th></tr>
+      <tr><td><code>~/.tmux.conf</code></td><td>Per-user config.</td></tr>
+      <tr><td><code>/opt/homebrew/etc/tmux.conf</code></td><td>System-wide default.</td></tr>
+      <tr><td><code>~/.tmux/plugins/</code></td><td>Where TPM installs plugins.</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="tmux-bindings"><summary>Bindings & shortcuts</summary><div class="body">
+    <table>
+      <tr><td>Default prefix</td><td><span class="kbd">Ctrl-b</span> — most rebind to <span class="kbd">Ctrl-a</span>.</td></tr>
+      <tr><td>Split horizontal / vertical</td><td><span class="kbd">prefix |</span> / <span class="kbd">prefix -</span> (custom).</td></tr>
+      <tr><td>Switch / zoom / kill pane</td><td><span class="kbd">prefix ←↓↑→</span> · <span class="kbd">prefix z</span> · <span class="kbd">prefix x</span></td></tr>
+      <tr><td>New / next / prev window</td><td><span class="kbd">prefix c</span> · <span class="kbd">n</span> · <span class="kbd">p</span></td></tr>
+      <tr><td>Detach</td><td><span class="kbd">prefix d</span> · <code>tmux attach</code> to return</td></tr>
+      <tr><td>Reload config</td><td><span class="kbd">prefix r</span> if bound, else <code>tmux source-file ~/.tmux.conf</code></td></tr>
+      <tr><td>Copy-mode</td><td><span class="kbd">prefix [</span>, scroll/search, <span class="kbd">q</span> exits</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="tmux-snippets"><summary>Snippets</summary><div class="body">
+    <details class="snippet" open><summary>Sane defaults</summary><div class="body">
+<pre class="code">
+unbind C-b
+set-option -g prefix C-a
+bind-key C-a send-prefix
+
+set -g mouse on
+set -g base-index 1
+setw -g pane-base-index 1
+set -g renumber-windows on
+set -g history-limit 50000
+
+bind | split-window -h -c "#{pane_current_path}"
+bind - split-window -v -c "#{pane_current_path}"
+bind r source-file ~/.tmux.conf \; display "Config reloaded!"
+</pre>
+    </div></details>
+    <details class="snippet"><summary>Status bar</summary><div class="body">
+<pre class="code">
+set -g status-style 'bg=#1a1a2e fg=#eaeaea'
+set -g status-left  ' #[bold]#S#[nobold] '
+set -g status-right '#[fg=#aaaaaa]%H:%M  %Y-%m-%d '
+setw -g window-status-current-style 'fg=#00d4aa bold'
+</pre>
+    </div></details>
+    <details class="snippet"><summary>Install TPM + plugins</summary><div class="body">
+<pre class="code">
+git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+
+set -g @plugin 'tmux-plugins/tpm'
+set -g @plugin 'tmux-plugins/tmux-resurrect'
+set -g @plugin 'tmux-plugins/tmux-continuum'
+set -g @plugin 'tmux-plugins/tmux-yank'
+run '~/.tmux/plugins/tpm/tpm'
+</pre>
+    </div></details>
+  </div></details>
+
+  <details class="sub" id="tmux-trouble"><summary>Troubleshooting</summary><div class="body">
+    <table>
+      <tr><td>Colors look wrong</td><td><code>set -g default-terminal "tmux-256color"</code></td></tr>
+      <tr><td>True-color broken</td><td><code>set -ga terminal-overrides ",*256col*:RGB"</code></td></tr>
+      <tr><td>Vim escape lag</td><td><code>set -sg escape-time 10</code></td></tr>
+      <tr><td>Clipboard copy fails</td><td>install tmux-yank, or enable iTerm's "applications may access clipboard"</td></tr>
+    </table>
+  </div></details>
+
+</div>
+</details>
+
+
+<!-- =============== ZSH =============== -->
+<details class="section" open id="sec-zsh">
+<summary>oh-my-zsh + zsh</summary>
+<div class="body">
+
+  <details class="sub" open id="zsh-about"><summary>About</summary><div class="body">
+    <p>Community framework on top of zsh: themes, curated plugins, sensible defaults. Lives at <code>$HOME/.oh-my-zsh</code>, enabled by sourcing <code>$ZSH/oh-my-zsh.sh</code>.</p>
+    <div class="callout">
+      <span class="label">Your state</span>
+      oh-my-zsh is <b>not installed</b>. Your <code>~/.zshrc</code> is a 16-line stub that loops over <code>~/.zshrc.d/*.zsh</code> — a custom modular loader. You can stay on that and cherry-pick the prompt/history/completion snippets, or install OMZ with:
+<pre class="code">
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+</pre>
+    </div>
+  </div></details>
+
+  <details class="sub" id="zsh-paths"><summary>Config locations</summary><div class="body">
+    <table>
+      <tr><th>Path</th><th>Purpose</th></tr>
+      <tr><td><code>~/.zshrc</code></td><td>Interactive shell config.</td></tr>
+      <tr><td><code>~/.zshenv</code></td><td>Sourced for all zsh invocations (incl. scripts).</td></tr>
+      <tr><td><code>~/.zprofile</code></td><td>Login shells only.</td></tr>
+      <tr><td><code>~/.oh-my-zsh/custom/</code></td><td>Your overrides — <code>*.zsh</code> files sourced after the framework.</td></tr>
+      <tr><td><code>~/.zshrc.d/</code></td><td><b>Your own</b> modular loader (non-standard).</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="zsh-themes"><summary>Theme gallery</summary><div class="body">
+    <table>
+      <tr><td><code>robbyrussell</code></td><td>OMZ default — minimal.</td></tr>
+      <tr><td><code>agnoster</code></td><td>Powerline blocks; needs a powerline font.</td></tr>
+      <tr><td><code>powerlevel10k/powerlevel10k</code></td><td>Wizard-configurable, very fast (third-party).</td></tr>
+      <tr><td><code>random</code></td><td>New built-in each session.</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="zsh-plugins"><summary>Plugins worth turning on</summary><div class="body">
+    <table>
+      <tr><td><code>git</code></td><td>Dozens of aliases + prompt info.</td></tr>
+      <tr><td><code>z</code></td><td>Jump to frequent dirs by partial name.</td></tr>
+      <tr><td><code>docker</code> / <code>kubectl</code></td><td>Completion + aliases.</td></tr>
+      <tr><td><code>history-substring-search</code></td><td>Type fragment, ↑ matches anywhere.</td></tr>
+      <tr><td><code>zsh-autosuggestions</code></td><td>Greys out the rest of the line as you type.</td></tr>
+      <tr><td><code>zsh-syntax-highlighting</code></td><td>Live syntax check — must be loaded last.</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="zsh-completion"><summary>Completion system</summary><div class="body">
+<pre class="code">
+autoload -Uz compinit
+compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+fpath=("$(brew --prefix)/share/zsh/site-functions" $fpath)
+</pre>
+  </div></details>
+
+  <details class="sub" id="zsh-history"><summary>History tuning</summary><div class="body">
+<pre class="code">
+HISTFILE=~/.zsh_history
+HISTSIZE=200000
+SAVEHIST=200000
+setopt SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE
+setopt INC_APPEND_HISTORY HIST_REDUCE_BLANKS
+bindkey '^[[A' history-beginning-search-backward
+bindkey '^[[B' history-beginning-search-forward
+</pre>
+  </div></details>
+
+  <details class="sub" id="zsh-prompt"><summary>Prompt customization</summary><div class="body">
+<pre class="code">
+autoload -U colors && colors
+setopt PROMPT_SUBST
+git_prompt() {
+  local b
+  b=$(git symbolic-ref --short HEAD 2>/dev/null) || return
+  echo "%F{yellow}[$b]%f"
+}
+PROMPT='%F{green}%n@%m%f %F{cyan}%~%f $(git_prompt) %# '
+</pre>
+  </div></details>
+
+  <details class="sub" id="zsh-keys"><summary>vi vs emacs keys</summary><div class="body">
+<pre class="code">
+bindkey -v   # vi mode
+bindkey -e   # emacs mode (default)
+
+bindkey -M viins '^A' beginning-of-line
+bindkey -M viins '^E' end-of-line
+bindkey -M viins '^R' history-incremental-search-backward
+</pre>
+  </div></details>
+
+</div>
+</details>
+
+
+<!-- =============== ITERM2 =============== -->
+<details class="section" open id="sec-iterm2">
+<summary>iTerm2</summary>
+<div class="body">
+
+  <details class="sub" open id="iterm-about"><summary>About</summary><div class="body">
+    <p>macOS terminal emulator with tabs, splits, scriptable profiles, shell integration, triggers, badges, and a Python API. Main config is a binary plist; Dynamic Profiles let you write JSON instead.</p>
+  </div></details>
+
+  <details class="sub" id="iterm-paths"><summary>Config locations</summary><div class="body">
+    <table>
+      <tr><th>Path</th><th>Purpose</th></tr>
+      <tr><td><code>~/Library/Preferences/com.googlecode.iterm2.plist</code></td><td>Main prefs (binary).</td></tr>
+      <tr><td><code>~/Library/Application Support/iTerm2/DynamicProfiles/*.json</code></td><td>JSON profiles picked up live.</td></tr>
+      <tr><td><code>~/Library/Application Support/iTerm2/Scripts/</code></td><td>Python automation.</td></tr>
+      <tr><td><code>~/.iterm2_shell_integration.zsh</code></td><td>Shell integration loader.</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="iterm-keys"><summary>Bindings worth knowing</summary><div class="body">
+    <table>
+      <tr><td>Tab / split right / down</td><td><span class="kbd">Cmd-T</span> · <span class="kbd">Cmd-D</span> · <span class="kbd">Cmd-Shift-D</span></td></tr>
+      <tr><td>Switch pane / tab</td><td><span class="kbd">Cmd-Opt-←↓↑→</span> · <span class="kbd">Cmd-1..9</span></td></tr>
+      <tr><td>Jump to mark</td><td><span class="kbd">Cmd-Shift-↑/↓</span> (with shell integration)</td></tr>
+      <tr><td>Broadcast input</td><td><span class="kbd">Cmd-Opt-I</span> — types in all panes at once</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="iterm-profiles"><summary>Dynamic Profile JSON</summary><div class="body">
+<pre class="code">
+{
+  "Profiles": [{
+    "Name": "Sandbox",
+    "Guid": "sandbox-profile-0001",
+    "Background Color": { "Red Component": 0.05, "Green Component": 0.07, "Blue Component": 0.09 },
+    "Foreground Color": { "Red Component": 0.92, "Green Component": 0.92, "Blue Component": 0.92 },
+    "Working Directory": "/Users/user/vault/_term-config",
+    "Custom Directory": "Yes"
+  }]
+}
+</pre>
+  </div></details>
+
+  <details class="sub" id="iterm-triggers"><summary>Triggers</summary><div class="body">
+    <p>Watch terminal output for a regex and react: highlight, bounce dock, alert, run script, capture into a variable. Configure per profile or embed in a Dynamic Profile.</p>
+  </div></details>
+
+  <details class="sub" id="iterm-shellint"><summary>Shell integration</summary><div class="body">
+<pre class="code">
+curl -L https://iterm2.com/shell_integration/zsh -o ~/.iterm2_shell_integration.zsh
+test -e ~/.iterm2_shell_integration.zsh && source ~/.iterm2_shell_integration.zsh
+</pre>
+  </div></details>
+
+  <details class="sub" id="iterm-autoswitch"><summary>Auto profile switching</summary><div class="body">
+    <p>Switch theme based on SSH host or path, automatically (requires shell integration). Example rules: <code>hostname=prod-*</code> → red Production profile; <code>username=root</code> → danger profile with badge.</p>
+  </div></details>
+
+  <details class="sub" id="iterm-tmux"><summary>tmux integration (-CC mode)</summary><div class="body">
+    <p><code>tmux -CC new -A -s work</code> opens tmux windows as native iTerm tabs.</p>
+  </div></details>
+
+</div>
+</details>
+
+
+<!-- =============== NVIM =============== -->
+<details class="section" open id="sec-nvim">
+<summary>neovim</summary>
+<div class="body">
+
+  <details class="sub" open id="nvim-about"><summary>About</summary><div class="body">
+    <p>Modern fork of vim, configured in Lua. Plugins are managed by community frameworks — the current winner is <b>lazy.nvim</b>: lockfiles, lazy loading, a UI manager, fast startup.</p>
+  </div></details>
+
+  <details class="sub" id="nvim-paths"><summary>Config locations</summary><div class="body">
+    <table>
+      <tr><th>Path</th><th>Purpose</th></tr>
+      <tr><td><code>~/.config/nvim/init.lua</code></td><td>Entry point.</td></tr>
+      <tr><td><code>~/.config/nvim/lua/</code></td><td>Your modules — <code>require("foo")</code> reads <code>lua/foo.lua</code>.</td></tr>
+      <tr><td><code>~/.local/share/nvim/lazy/</code></td><td>Where lazy.nvim installs plugins.</td></tr>
+      <tr><td><code>~/.local/state/nvim/</code></td><td>Swap, undo, shada.</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="nvim-essentials"><summary>Essentials</summary><div class="body">
+    <table>
+      <tr><td>Leader</td><td><code>vim.g.mapleader = " "</code> — set BEFORE loading plugins.</td></tr>
+      <tr><td>Open Lazy UI</td><td><code>:Lazy</code></td></tr>
+      <tr><td>Update plugins</td><td><code>:Lazy update</code> or <span class="kbd">U</span> in <code>:Lazy</code>.</td></tr>
+      <tr><td>Reload a file</td><td><code>:luafile %</code></td></tr>
+      <tr><td>Tree-sitter parsers</td><td><code>:TSUpdate</code></td></tr>
+      <tr><td>LSP info</td><td><code>:LspInfo</code></td></tr>
+      <tr><td>Health check</td><td><code>:checkhealth</code></td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="nvim-snippets"><summary>Snippets</summary><div class="body">
+    <details class="snippet" open><summary>Minimal init.lua</summary><div class="body">
+<pre class="code">
+vim.opt.number         = true
+vim.opt.relativenumber = true
+vim.opt.expandtab      = true
+vim.opt.shiftwidth     = 2
+vim.opt.tabstop        = 2
+vim.opt.smartcase      = true
+vim.opt.termguicolors  = true
+vim.opt.clipboard      = "unnamedplus"
+
+vim.g.mapleader = " "
+</pre>
+    </div></details>
+    <details class="snippet"><summary>lazy.nvim bootstrap</summary><div class="body">
+<pre class="code">
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not vim.loop.fs_stat(lazypath) then
+  vim.fn.system({
+    "git", "clone", "--filter=blob:none",
+    "https://github.com/folke/lazy.nvim.git", "--branch=stable", lazypath,
+  })
+end
+vim.opt.rtp:prepend(lazypath)
+
+require("lazy").setup({
+  { "folke/tokyonight.nvim", priority = 1000,
+    config = function() vim.cmd("colorscheme tokyonight-night") end },
+  { "nvim-telescope/telescope.nvim",
+    dependencies = { "nvim-lua/plenary.nvim" },
+    keys = { { "&lt;leader&gt;ff", "&lt;cmd&gt;Telescope find_files&lt;cr&gt;" } } },
+  { "nvim-treesitter/nvim-treesitter", build = ":TSUpdate" },
+})
+</pre>
+    </div></details>
+  </div></details>
+
+</div>
+</details>
+
+
+<!-- =============== FZF =============== -->
+<details class="section" open id="sec-fzf">
+<summary>fzf — fuzzy finder</summary>
+<div class="body">
+
+  <details class="sub" open id="fzf-about"><summary>About</summary><div class="body">
+    <p>General-purpose interactive fuzzy filter. Three killer features on zsh: <span class="kbd">Ctrl-R</span> for history, <span class="kbd">Ctrl-T</span> for file insertion into the current command, <span class="kbd">Alt-C</span> for cd. Also useful as a one-shot picker in any pipeline.</p>
+  </div></details>
+
+  <details class="sub" id="fzf-install"><summary>Install</summary><div class="body">
+<pre class="code">
+brew install fzf
+$(brew --prefix)/opt/fzf/install      # offers to wire up the zsh widgets
+</pre>
+    <p>The installer drops <code>~/.fzf.zsh</code> and appends <code>source ~/.fzf.zsh</code> to your <code>~/.zshrc</code>.</p>
+  </div></details>
+
+  <details class="sub" id="fzf-widgets"><summary>Built-in zsh widgets</summary><div class="body">
+    <table>
+      <tr><td><span class="kbd">Ctrl-R</span></td><td>Fuzzy history search.</td></tr>
+      <tr><td><span class="kbd">Ctrl-T</span></td><td>Pick file(s), inserted into current command.</td></tr>
+      <tr><td><span class="kbd">Alt-C</span></td><td>cd into a fuzzy-picked directory.</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="fzf-options"><summary>Customization snippet</summary><div class="body">
+<pre class="code">
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+
+export FZF_DEFAULT_OPTS='--height 60% --reverse --border --preview-window=right:50%:wrap'
+export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:200 {}'"
+</pre>
+  </div></details>
+
+</div>
+</details>
+
+
+<!-- =============== MODERN =============== -->
+<details class="section" open id="sec-modern">
+<summary>modern coreutils — bat, eza, zoxide</summary>
+<div class="body">
+
+  <details class="sub" open id="modern-about"><summary>About</summary><div class="body">
+    <p>Modern replacements for tools you already use:</p>
+    <table>
+      <tr><th>Tool</th><th>Replaces</th><th>What you get</th></tr>
+      <tr><td><code>bat</code></td><td><code>cat</code></td><td>Syntax highlighting, line numbers, git blame, paging.</td></tr>
+      <tr><td><code>eza</code></td><td><code>ls</code></td><td>Icons, git status, tree view, semantic colors.</td></tr>
+      <tr><td><code>zoxide</code></td><td><code>cd</code></td><td>Frecency: type <code>z foo</code> to jump anywhere you've been.</td></tr>
+      <tr><td><code>fd</code></td><td><code>find</code></td><td>Friendlier syntax, respects <code>.gitignore</code>.</td></tr>
+      <tr><td><code>rg</code></td><td><code>grep -r</code></td><td>Way faster, respects <code>.gitignore</code>.</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="modern-install"><summary>Install all</summary><div class="body">
+<pre class="code">
+brew install bat eza zoxide fd ripgrep
+</pre>
+  </div></details>
+
+  <details class="sub" id="modern-aliases"><summary>Drop-in aliases</summary><div class="body">
+<pre class="code">
+alias cat='bat --paging=never'
+alias ls='eza'
+alias ll='eza -lah --git --icons'
+alias lt='eza -lT --git-ignore'
+eval "$(zoxide init zsh)"
+</pre>
+  </div></details>
+
+</div>
+</details>
+
+
+<!-- =============== GIT =============== -->
+<details class="section" open id="sec-git">
+<summary>git config & aliases</summary>
+<div class="body">
+
+  <details class="sub" open id="git-about"><summary>About</summary><div class="body">
+    <p>git reads from three configs in this order: system, global (<code>~/.gitconfig</code> or <code>~/.config/git/config</code>), local (<code>.git/config</code> per repo). Later overrides earlier. <code>git config --list --show-origin</code> tells you where every value comes from.</p>
+  </div></details>
+
+  <details class="sub" id="git-paths"><summary>Config locations</summary><div class="body">
+    <table>
+      <tr><th>Path</th><th>Scope</th></tr>
+      <tr><td><code>/etc/gitconfig</code></td><td>System</td></tr>
+      <tr><td><code>~/.gitconfig</code> or <code>~/.config/git/config</code></td><td>Global (per-user)</td></tr>
+      <tr><td><code>.git/config</code></td><td>Local (per-repo)</td></tr>
+      <tr><td><code>~/.config/git/ignore</code></td><td>Global gitignore (default <code>core.excludesfile</code>)</td></tr>
+      <tr><td><code>~/.config/git/attributes</code></td><td>Global gitattributes</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="git-snippets"><summary>Snippets</summary><div class="body">
+    <details class="snippet" open><summary>Sane defaults block</summary><div class="body">
+<pre class="code">
+[user]
+    name  = Your Name
+    email = you@example.com
+[init]
+    defaultBranch = main
+[pull]
+    rebase = true
+[push]
+    default = simple
+    autoSetupRemote = true
+[fetch]
+    prune = true
+[rebase]
+    autoStash = true
+[diff]
+    algorithm = histogram
+    colorMoved = default
+[merge]
+    conflictstyle = zdiff3
+[core]
+    pager = less -RFX
+</pre>
+    </div></details>
+    <details class="snippet"><summary>Useful aliases</summary><div class="body">
+<pre class="code">
+[alias]
+    s     = status -sb
+    cb    = checkout -b
+    cm    = commit -m
+    amend = commit --amend --no-edit
+    last  = log -1 HEAD --stat
+    lg    = log --graph --pretty=format:'%C(auto)%h%d %s %C(blue)<%an>%Creset %C(green)%cr%Creset'
+    undo  = reset --soft HEAD~1
+    wip   = !git add -A && git commit -m 'wip'
+    aliases = !git config --get-regexp '^alias\\.' | sed 's/alias\\.//'
+</pre>
+    </div></details>
+  </div></details>
+
+</div>
+</details>
+
+
+<!-- =============== STOW =============== -->
+<details class="section" open id="sec-stow">
+<summary>GNU stow — dotfile manager</summary>
+<div class="body">
+
+  <details class="sub" open id="stow-about"><summary>About</summary><div class="body">
+    <p>stow turns a directory of "packages" into symlinks in a target dir, preserving each package's internal layout. The standard way to keep your dotfiles in a single git repo and lay them down into <code>$HOME</code> selectively.</p>
+  </div></details>
+
+  <details class="sub" id="stow-layout"><summary>Recommended layout</summary><div class="body">
+<pre class="code">
+~/dotfiles/
+├── tmux/
+│   └── .tmux.conf
+├── zsh/
+│   └── .zshrc
+├── nvim/
+│   └── .config/
+│       └── nvim/
+│           └── init.lua
+└── git/
+    └── .gitconfig
+</pre>
+    <p>From <code>~/dotfiles/</code>: <code>stow tmux zsh nvim git</code> links each package's contents into <code>~/</code>. <code>stow -D tmux</code> removes them again. <code>stow -R tmux</code> re-runs (refresh after adding files).</p>
+  </div></details>
+
+  <details class="sub" id="stow-install"><summary>Install + first run</summary><div class="body">
+<pre class="code">
+brew install stow
+
+cd ~/dotfiles
+stow -v -t ~ tmux zsh nvim git    # creates symlinks in $HOME
+stow -D -t ~ nvim                 # unstow one package
+stow -R -t ~ zsh                  # refresh
+</pre>
+  </div></details>
+
+  <details class="sub" id="stow-tips"><summary>Tips</summary><div class="body">
+    <ul>
+      <li><code>--adopt</code>: pull existing files INTO the package (one-time migration from real <code>~/</code>).</li>
+      <li>Use <code>--target=~/</code> explicitly so cwd-mistakes don't symlink into the wrong place.</li>
+      <li>Combine with a git repo at <code>~/dotfiles/</code> + <code>install.sh</code> that runs <code>stow</code> for each package you want on a new machine.</li>
+    </ul>
+  </div></details>
+
+</div>
+</details>
+
+
+<!-- =============== GHOSTTY =============== -->
+<details class="section" open id="sec-ghostty">
+<summary>ghostty — GPU terminal</summary>
+<div class="body">
+
+  <details class="sub" open id="ghostty-about"><summary>About</summary><div class="body">
+    <p>Newer GPU-accelerated cross-platform terminal (Mitchell Hashimoto, 2024). Single text-based config — refreshing after years of iTerm2's plist + GUI prefs. Worth trying alongside iTerm2.</p>
+  </div></details>
+
+  <details class="sub" id="ghostty-paths"><summary>Config location</summary><div class="body">
+    <table>
+      <tr><td><code>~/.config/ghostty/config</code></td><td>Single config file, <code>key = value</code> syntax, <code>#</code> comments. Live-reload via <span class="kbd">Cmd-Shift-,</span>.</td></tr>
+    </table>
+  </div></details>
+
+  <details class="sub" id="ghostty-snippet"><summary>Starter config</summary><div class="body">
+<pre class="code">
+font-family       = MesloLGS Nerd Font Mono
+font-size         = 13
+theme             = tokyonight
+
+background        = 0d1117
+foreground        = e6edf3
+cursor-color      = 00d4aa
+cursor-style      = bar
+
+window-padding-x  = 12
+window-padding-y  = 12
+mouse-hide-while-typing = true
+shell-integration       = zsh
+
+keybind = cmd+t=new_tab
+keybind = cmd+w=close_surface
+keybind = cmd+d=new_split:right
+keybind = cmd+shift+d=new_split:down
+</pre>
+  </div></details>
+
+</div>
+</details>
+
+
+<footer>
+  <a href="exercises.html">→ Exercises page</a> · run <code>bash scripts/preflight.sh</code> to check your tool versions · <code>bash scripts/install-for-real.sh</code> when you're ready to deploy.
+</footer>
+
+</main>
+
+<script src="vendor/highlight.min.js"></script>
+<script src="vendor/asciinema-player.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
